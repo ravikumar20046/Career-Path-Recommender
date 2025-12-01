@@ -1,0 +1,100 @@
+
+
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  candidate
+  recruiter
+}
+
+enum Gender {
+  male
+  female
+  other
+}
+
+enum ApplicationStatus {
+  applied
+  shortlisted
+  interviewed
+  offered
+  accepted
+  rejected
+}
+
+model Profile {
+  id                    Int           @id @default(autoincrement())
+  fullName              String
+  academicAchievements  String?
+  internships           String?
+  extracurricular       String?
+  certifications        String?
+  professionalInterests String?
+  languages             String?
+  skills                String[]
+  phone                 String
+  visibleToRecruiters   Boolean  @default(false) 
+  gender                Gender
+  department            String?
+  linkedinUrl           String?
+  userId                Int           @unique
+  user                  User          @relation(fields: [userId], references: [id])
+  applications         Application[]
+  hobbies String?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+}
+
+model Recruiter {
+  id          Int       @id @default(autoincrement())
+  companyName String
+  userId      Int       @unique
+  user        User      @relation(fields: [userId], references: [id])
+  jobs      Job[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+
+model User {
+  id            Int         @id @default(autoincrement())
+  name          String?
+  email         String      @unique
+  emailVerified DateTime?
+  password      String?
+  role          Role        @default(candidate)
+  profile       Profile?
+  recruiter     Recruiter?
+
+}
+
+model Job {
+  id          Int          @id @default(autoincrement())
+  title       String
+  description String?
+  department  String?
+  location    String?
+  postedAt    DateTime     @default(now())
+  recruiterId Int
+  recruiter   Recruiter    @relation(fields: [recruiterId], references: [id])
+  applications Application[]
+}
+model Application {
+  id          Int                @id @default(autoincrement())
+  candidate   Profile            @relation(fields: [candidateId], references: [id])
+  candidateId Int
+  job         Job                @relation(fields: [jobId], references: [id])
+  jobId       Int
+  status      ApplicationStatus  @default(applied)
+  notes       String?            // New: notes added by recruiter for candidate
+  matchScore  Int?               // Optional: you can store a match score (or compute on the fly)
+  appliedAt   DateTime           @default(now())
+}
